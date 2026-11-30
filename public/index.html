@@ -1,1 +1,302 @@
-<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>هم‌گام | زاوه</title><link rel="stylesheet" href="style.css"><main><header>اداره ورزش و جوانان شهرستان زاوه<h1>همایش بزرگ پیاده‌روی خانوادگی</h1>ورزش، سلامتی، نشاط خانوادگی</header><section><h2>ثبت‌نام در قرعه‌کشی</h2><form id="f"><label>نام<input name="first_name" required maxlength="100"></label><label>نام خانوادگی<input name="last_name" required maxlength="100"></label><label>کد ملی<input name="national_code" inputmode="numeric" maxlength="10" required dir="ltr"></label><label>شماره همراه<input name="mobile" inputmode="tel" maxlength="11" required dir="ltr"></label><label><input type="checkbox" name="consent" required> با استفاده از اطلاعاتم برای ثبت‌نام، قرعه‌کشی و تماس برای اهدای جایزه موافقم.</label><button>ثبت‌نام</button></form><p id="msg" role="status"></p><small>هر کد ملی فقط یک بار. شماره همراه می‌تواند برای اعضای خانواده مشترک باشد.</small></section></main><script>const f=document.querySelector('#f'),m=document.querySelector('#msg');f.onsubmit=async e=>{e.preventDefault();const btn=f.querySelector('button');btn.disabled=true;m.textContent='در حال ثبت…';try{const b=Object.fromEntries(new FormData(f));b.consent=true;const r=await fetch('/.netlify/functions/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();m.textContent=d.message;if(d.success)f.reset()}catch{m.textContent='ارتباط برقرار نشد. دوباره تلاش کنید.'}finally{btn.disabled=false}};</script></html>
+
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>هم‌گام | زاوه</title>
+<link rel="stylesheet" href="style.css">
+
+<style>
+[hidden] {
+  display: none !important;
+}
+
+.receipt {
+  text-align: center;
+  background: #f0fff4;
+  border: 2px solid #16803c;
+  border-radius: 18px;
+  padding: 22px;
+  margin-top: 20px;
+  color: #14532d;
+}
+
+.success-icon {
+  font-size: 55px;
+  color: #16803c;
+}
+
+.tracking-code {
+  font-size: 34px;
+  font-weight: bold;
+  letter-spacing: 3px;
+  background: #ffffff;
+  color: #10563f;
+  border: 2px dashed #16803c;
+  border-radius: 12px;
+  padding: 18px 8px;
+  margin: 15px 0;
+  direction: ltr;
+}
+
+.receipt-name {
+  font-size: 23px;
+  font-weight: bold;
+  margin: 15px 0;
+}
+
+.secondary {
+  background: #175ca8;
+  color: white;
+  margin-top: 10px;
+}
+
+.notice {
+  font-size: 14px;
+  line-height: 2;
+}
+
+@media print {
+  #f, #msg, .no-print {
+    display: none !important;
+  }
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<header>
+اداره ورزش و جوانان شهرستان زاوه
+<h1>همایش بزرگ پیاده‌روی خانوادگی</h1>
+ورزش، سلامتی، نشاط خانوادگی
+</header>
+
+<section>
+
+<h2 id="form-title">ثبت‌نام در قرعه‌کشی</h2>
+
+<form id="f">
+
+<label>نام
+<input name="first_name" required maxlength="100">
+</label>
+
+<label>نام خانوادگی
+<input name="last_name" required maxlength="100">
+</label>
+
+<label>کد ملی
+<input name="national_code"
+inputmode="numeric"
+maxlength="10"
+required dir="ltr">
+</label>
+
+<label>شماره همراه
+<input name="mobile"
+inputmode="tel"
+maxlength="11"
+required dir="ltr">
+</label>
+
+<label>
+<input type="checkbox" name="consent" required>
+با استفاده از اطلاعاتم برای ثبت‌نام، قرعه‌کشی
+و تماس برای اهدای جایزه موافقم.
+</label>
+
+<button type="submit">ثبت‌نام</button>
+
+</form>
+
+<p id="msg" role="status"></p>
+
+<small id="hint">
+هر کد ملی فقط یک بار.
+شماره همراه می‌تواند برای اعضای خانواده مشترک باشد.
+</small>
+
+<div id="receipt" class="receipt" hidden>
+
+<div class="success-icon">✓</div>
+
+<h2>ثبت‌نام شما با موفقیت انجام شد</h2>
+
+<p>همایش بزرگ پیاده‌روی خانوادگی شهرستان زاوه</p>
+
+<p>نام و نام خانوادگی شرکت‌کننده</p>
+
+<div id="full-name" class="receipt-name"></div>
+
+<p>کد اختصاصی شرکت در قرعه‌کشی</p>
+
+<div id="tracking-code" class="tracking-code"></div>
+
+<p class="notice">
+لطفاً کد پیگیری خود را تا پایان مراسم نگهداری کنید.
+<br>
+قرعه‌کشی بر اساس این کد انجام خواهد شد.
+</p>
+
+<button type="button" id="copy-code" class="no-print">
+کپی کد پیگیری
+</button>
+
+<button type="button" id="print-receipt"
+class="secondary no-print">
+چاپ یا ذخیره رسید
+</button>
+
+<p id="copy-msg" role="status" class="no-print"></p>
+
+<button type="button" id="new-register"
+class="secondary no-print">
+ثبت‌نام نفر بعدی
+</button>
+
+</div>
+
+</section>
+</main>
+
+<script>
+
+const f = document.querySelector('#f');
+const m = document.querySelector('#msg');
+const receipt = document.querySelector('#receipt');
+const tracking = document.querySelector('#tracking-code');
+const fullName = document.querySelector('#full-name');
+
+f.onsubmit = async e => {
+
+  e.preventDefault();
+
+  const btn = f.querySelector('button');
+  btn.disabled = true;
+
+  m.textContent = 'در حال ثبت اطلاعات...';
+
+  try {
+
+    const b = Object.fromEntries(new FormData(f));
+    b.consent = true;
+
+    const r = await fetch('/.netlify/functions/register', {
+
+      method: 'POST',
+
+      headers: {
+        'Content-Type': 'application/json'
+      },
+
+      body: JSON.stringify(b)
+
+    });
+
+    const d = await r.json();
+
+    if (!r.ok || !d.success) {
+
+      m.textContent =
+        d.message || 'ثبت‌نام انجام نشد.';
+
+      return;
+    }
+
+    if (!d.tracking_code) {
+
+      m.textContent =
+        'ثبت‌نام انجام شد، اما کد پیگیری دریافت نشد. لطفاً با مدیر سامانه تماس بگیرید.';
+
+      f.hidden = true;
+      return;
+    }
+
+    fullName.textContent =
+      d.full_name ||
+      (b.first_name + ' ' + b.last_name);
+
+    tracking.textContent = d.tracking_code;
+
+    f.reset();
+    f.hidden = true;
+
+    document.querySelector('#form-title').hidden = true;
+    document.querySelector('#hint').hidden = true;
+
+    m.textContent = '';
+
+    receipt.hidden = false;
+
+    receipt.scrollIntoView({
+      behavior: 'smooth'
+    });
+
+  } catch {
+
+    m.textContent =
+      'پاسخ سامانه دریافت نشد. در صورت ثبت اطلاعات با مدیر سامانه تماس بگیرید.';
+
+  } finally {
+
+    btn.disabled = false;
+
+  }
+
+};
+
+document.querySelector('#copy-code').onclick = async () => {
+
+  try {
+
+    await navigator.clipboard.writeText(
+      tracking.textContent
+    );
+
+    document.querySelector('#copy-msg').textContent =
+      'کد پیگیری کپی شد.';
+
+  } catch {
+
+    document.querySelector('#copy-msg').textContent =
+      'لطفاً کد را به صورت دستی کپی کنید.';
+
+  }
+
+};
+
+document.querySelector('#print-receipt').onclick = () => {
+
+  window.print();
+
+};
+
+document.querySelector('#new-register').onclick = () => {
+
+  receipt.hidden = true;
+  tracking.textContent = '';
+  fullName.textContent = '';
+
+  document.querySelector('#copy-msg').textContent = '';
+
+  f.reset();
+  f.hidden = false;
+
+  document.querySelector('#form-title').hidden = false;
+  document.querySelector('#hint').hidden = false;
+
+  m.textContent = '';
+
+  window.scrollTo({
+    top: 0,
+    behavior: 'smooth'
+  });
+
+};
+
+</script>
+</body>
+</html>
