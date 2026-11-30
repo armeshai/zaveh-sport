@@ -1,1 +1,262 @@
-<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مدیریت هم‌گام</title><link rel="stylesheet" href="style.css"><main><header><h1>مدیریت قرعه‌کشی زاوه</h1></header><section><label>رمز مدیریت<input id="pw" type="password" autocomplete="current-password"></label><label>تعداد جوایز<input id="count" type="number" min="1" max="100" value="4"></label><button data-a="status">مشاهده آمار و برندگان</button><button data-a="open">باز کردن ثبت‌نام</button><button data-a="close">بستن ثبت‌نام</button><button data-a="draw">قرعه‌کشی</button><p id="msg" role="status"></p><div id="results"></div></section></main><script>document.querySelectorAll('button').forEach(btn=>btn.onclick=async()=>{const action=btn.dataset.a;if(action==='draw'&&!confirm('قرعه‌کشی نهایی انجام شود؟'))return;document.querySelectorAll('button').forEach(x=>x.disabled=true);try{const r=await fetch('/.netlify/functions/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:document.querySelector('#pw').value,count:document.querySelector('#count').value,action})});const d=await r.json();document.querySelector('#msg').textContent=d.message||('تعداد ثبت‌نام: '+d.total+' | وضعیت: '+(d.open?'باز':'بسته'));const box=document.querySelector('#results');box.replaceChildren();for(const w of d.winners||[]){const p=document.createElement('p');p.textContent=w.name+' — '+w.code;box.append(p)}}catch{document.querySelector('#msg').textContent='خطای ارتباط'}finally{document.querySelectorAll('button').forEach(x=>x.disabled=false)}});</script></html>
+
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مدیریت هم‌گام زاوه</title>
+<link rel="stylesheet" href="style.css">
+<style>
+main{max-width:1100px;margin:auto}
+.table-wrap{overflow-x:auto;margin-top:15px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:12px;border:1px solid #ddd;text-align:center;white-space:nowrap}
+th{background:#10563f;color:white}
+tr:nth-child(even){background:#f2f7f4}
+.blue{background:#175ca8;color:white}
+.search{width:100%;margin:12px 0;padding:12px;box-sizing:border-box}
+#results{margin-top:15px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>مدیریت قرعه‌کشی زاوه</h1>
+<p>اداره ورزش و جوانان شهرستان زاوه</p>
+</header>
+
+<section>
+<label>رمز مدیریت
+<input id="pw" type="password" autocomplete="current-password">
+</label>
+
+<label>تعداد جوایز
+<input id="count" type="number" min="1" max="100" value="4">
+</label>
+
+<button data-a="status">مشاهده آمار و برندگان</button>
+<button data-a="open">باز کردن ثبت‌نام</button>
+<button data-a="close">بستن ثبت‌نام</button>
+
+<button class="blue" data-a="list">
+مشاهده مشخصات ثبت‌نام‌شدگان
+</button>
+
+<button class="blue" data-a="export">
+دریافت خروجی Excel
+</button>
+
+<button data-a="draw">قرعه‌کشی</button>
+
+<p id="msg" role="status"></p>
+<div id="results"></div>
+</section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const box = $('#results');
+const msg = $('#msg');
+
+function showParticipants(rows) {
+  box.replaceChildren();
+
+  const search = document.createElement('input');
+  search.className = 'search';
+  search.placeholder = 'جستجو نام، کد ملی یا موبایل...';
+
+  const info = document.createElement('p');
+  const wrap = document.createElement('div');
+  wrap.className = 'table-wrap';
+
+  const table = document.createElement('table');
+  const head = table.createTHead().insertRow();
+
+  ['ردیف','نام','نام خانوادگی','کد ملی',
+   'شماره همراه','وضعیت'].forEach(t => {
+    const th = document.createElement('th');
+    th.textContent = t;
+    head.append(th);
+  });
+
+  const tbody = table.createTBody();
+
+  function render() {
+    const q = search.value.trim().toLowerCase();
+
+    const filtered = rows.filter(p =>
+      [p.first_name,p.last_name,
+       p.national_code,p.mobile]
+      .some(v => String(v ?? '')
+      .toLowerCase().includes(q))
+    );
+
+    tbody.replaceChildren();
+
+    filtered.forEach((p,i) => {
+      const tr = tbody.insertRow();
+
+      [
+        i+1,
+        p.first_name,
+        p.last_name,
+        p.national_code,
+        p.mobile,
+        p.is_winner ? 'برنده' : 'شرکت‌کننده'
+      ].forEach(v => {
+        tr.insertCell().textContent = v ?? '';
+      });
+    });
+
+    info.textContent =
+      'تعداد نمایش داده شده: ' +
+      filtered.length + ' از ' + rows.length;
+  }
+
+  search.oninput = render;
+  wrap.append(table);
+  box.append(search,info,wrap);
+  render();
+}
+
+function exportExcel(rows) {
+
+  function cell(value, asText=false) {
+    let s = String(value ?? '');
+
+    if(asText || /^[\s]*[=+\-@]/.test(s)
+       || /^[\t\r\n]/.test(s)) {
+      s = "'" + s;
+    }
+
+    return '"' + s.replace(/"/g,'""') + '"';
+  }
+
+  const lines = [
+    ['ردیف','نام','نام خانوادگی','کد ملی',
+     'شماره همراه','وضعیت'].map(v => cell(v)).join(',')
+  ];
+
+  rows.forEach((p,i) => {
+    lines.push([
+      cell(i+1),
+      cell(p.first_name),
+      cell(p.last_name),
+      cell(p.national_code,true),
+      cell(p.mobile,true),
+      cell(p.is_winner?'برنده':'شرکت‌کننده')
+    ].join(','));
+  });
+
+  const blob = new Blob(
+    ['\uFEFF' + lines.join('\r\n')],
+    {type:'text/csv;charset=utf-8'}
+  );
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'Zaveh-Participants.csv';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+$('#pw').addEventListener('input',()=>{
+  box.replaceChildren();
+  msg.textContent='';
+});
+
+document.querySelectorAll('button').forEach(btn => {
+
+  btn.onclick = async () => {
+
+    const action = btn.dataset.a;
+    const password = $('#pw').value;
+
+    box.replaceChildren();
+
+    if(!password){
+      msg.textContent='رمز مدیریت را وارد کنید';
+      return;
+    }
+
+    if(action==='draw' &&
+       !confirm('قرعه‌کشی نهایی انجام شود؟'))
+      return;
+
+    if(action==='export' &&
+       !confirm('فایل حاوی اطلاعات محرمانه افراد است. دانلود شود؟'))
+      return;
+
+    document.querySelectorAll('button')
+      .forEach(x=>x.disabled=true);
+
+    msg.textContent='در حال دریافت اطلاعات...';
+
+    try {
+
+      const r = await fetch('/.netlify/functions/admin',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          password,
+          count:$('#count').value,
+          action:action==='export'?'list':action
+        })
+      });
+
+      const d = await r.json();
+
+      if($('#pw').value !== password){
+        msg.textContent='رمز مدیریت تغییر کرده است';
+        return;
+      }
+
+      if(!r.ok){
+        msg.textContent=d.message || 'خطای سامانه';
+        return;
+      }
+
+      if(action==='list' || action==='export'){
+
+        if(!Array.isArray(d.participants)){
+          msg.textContent='خطا در دریافت فهرست افراد';
+          return;
+        }
+
+        const rows=d.participants;
+
+        if(action==='list'){
+          showParticipants(rows);
+          msg.textContent='تعداد شرکت‌کنندگان: '+rows.length;
+        }else{
+          exportExcel(rows);
+          msg.textContent='فایل گزارش آماده دانلود شد';
+        }
+
+        return;
+      }
+
+      msg.textContent=d.message ||
+        ('تعداد ثبت‌نام: '+d.total+
+        ' | وضعیت: '+(d.open?'باز':'بسته'));
+
+      for(const w of d.winners || []){
+        const p=document.createElement('p');
+        p.textContent=w.name+' — '+w.code;
+        box.append(p);
+      }
+
+    }catch{
+      msg.textContent='خطای ارتباط با سامانه';
+    }finally{
+      document.querySelectorAll('button')
+        .forEach(x=>x.disabled=false);
+    }
+  };
+});
+</script>
+</body>
+</html>
